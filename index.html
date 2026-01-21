@@ -1,14 +1,240 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hello World</title>
-  <link href='/style.css' rel='stylesheet'>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2026 Journey Tracker</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #121212; /* 다크 모드 배경 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        svg {
+            height: 100%;
+            width: 100%; /* 너비를 100%로 설정 */
+            max-width: 100%;
+            object-fit: cover; /* 화면 비율에 맞춰 꽉 차게 조절 */
+            cursor: crosshair; /* 좌표 찾기 쉽게 커서 변경 */
+        }
+    </style>
 </head>
 <body>
-  <h1>Hello, world!</h1>
-  <button onclick="console.log('hello');">Press me</button>
-  <script defer type="text/javascript" src="/main.js"></script>
+
+    <div id="canvas-container">
+        <!-- SVG가 이곳에 주입됩니다 -->
+    </div>
+
+    <script>
+        (function() {
+            // 1. 시간 설정
+            const now = new Date();
+            
+            // 2026년 설정
+            const startYear = new Date("2026-01-01T00:00:00").getTime();
+            const endYear = new Date("2026-12-31T23:59:59").getTime();
+            const current = now.getTime();
+
+            // 2. 진행률 계산
+            let progress = (current - startYear) / (endYear - startYear);
+            
+            // 테스트용 (주석을 풀면 위치 이동 테스트 가능)
+            // progress = 0.5;
+
+            // 범위 제한 (0 ~ 1)
+            if (progress < 0) progress = 0;
+            if (progress > 1) progress = 1;
+
+            // 텍스트 데이터 계산
+            const totalDays = 365;
+            const passedDays = Math.floor(progress * totalDays);
+            const daysLeft = totalDays - passedDays;
+            const percentStr = (progress * 100).toFixed(1);
+
+            // 3. 좌표 계산
+            // [중요] 화면을 클릭해서 나온 좌표를 여기에 적어주세요!
+            
+            // 1. 출발지 좌표 (산의 왼쪽 아래)
+            const startX = 104;  
+            const startY = 2240; 
+
+            // 2. 정상 좌표 (산의 꼭대기)
+            const peakX = 583;   
+            const peakY = 934;   
+
+            // 현재 등산객 위치 (선형 보간)
+            const hikerX = startX + (peakX - startX) * progress;
+            const hikerY = startY + (peakY - startY) * progress;
+
+            // 4. SVG 템플릿 생성
+            const svgContent = `
+                <svg id="main-svg" width="1179" height="2556" viewBox="0 0 1179 2556" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <!-- 그림자 필터 -->
+                        <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity="0.5"/>
+                        </filter>
+                        <!-- 텍스트용 진한 그림자 -->
+                        <filter id="textShadow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.8"/>
+                        </filter>
+                    </defs>
+
+                    <!-- 배경 (Dark Mode fallback) -->
+                    <rect width="100%" height="100%" fill="#121212" />
+
+                    <!-- 메인 산 (배경 이미지 - 화면 꽉 차게 설정) -->
+                    <image href="./background_mountain.png" x="0" y="0" width="1179" height="2556" preserveAspectRatio="xMidYMid slice" />
+
+
+                    <!-- [1] 타이틀 스타일 수정 -->
+                    <!-- 
+                         fill: 글자 색 (현재 검은색 #405069)
+                         font-family: 폰트 (serif: 명조체 느낌 / sans-serif: 고딕체 느낌 / cursive: 필기체 느낌)
+                         font-weight: 두께 (bold, normal, 100~900)
+                         stroke: 테두리 색 (필요하면 #ffffff 등으로 설정)
+                         stroke-width: 테두리 두께
+                    -->
+                    <text x="589" y="350" text-anchor="middle" 
+                          font-family="-apple-system, sans-serif" 
+                          fill="#405069" 
+                          font-size="96" 
+                          font-weight="750" 
+                          letter-spacing="4" 
+                          filter="url(#textShadow)">
+                        2026 JOURNEY
+                    </text>
+
+                    <!-- 등산 경로 (점선) -->
+                    <line x1="${startX}" y1="${startY}" x2="${peakX}" y2="${peakY}" stroke="#FFFFFF" stroke-width="10" stroke-dasharray="10 10" opacity="0.4" />
+
+                    <!-- 지나온 길 (실선 강조) -->
+                    <line x1="${startX}" y1="${startY}" x2="${hikerX}" y2="${hikerY}" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" />
+
+                    <!-- 정상 깃발 시작 -->
+                    <g transform="translate(${peakX}, ${peakY})">
+                        <line x1="0" y1="0" x2="0" y2="-80" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" filter="url(#shadow)" />
+                        <path d="M2,-80 L60,-55 L2,-30 Z" fill="#FF5252" stroke="none" filter="url(#shadow)" />
+                    </g>
+
+                      <!-- 정상 깃발 끝 -->    
+                    <!-- [2] 중앙 정보 텍스트 스타일 수정 -->
+                    <g transform="translate(589, 1400)">
+                        <!-- 남은 일수 (큰 글씨) -->
+                        <text x="0" y="0" text-anchor="middle" 
+                              font-family="-apple-system, sans-serif" 
+                              font-size="90" 
+                              font-weight="800" 
+                              fill="#ffffff" 
+                              stroke="#000000" 
+                              stroke-width="0"
+                              filter="url(#textShadow)">
+                            ${daysLeft}
+                            <tspan font-size="40" font-weight="400">days left</tspan>
+                        </text>
+                        
+                        <!-- 진행률 (작은 글씨) -->
+                        <text x="0" y="70" text-anchor="middle" 
+                              font-family="-apple-system, sans-serif" 
+                              font-size="40" 
+                              font-weight="500" 
+                              fill="#FF9A9E" 
+                              letter-spacing="2" 
+                              filter="url(#textShadow)">
+                            ${percentStr}% PASSED
+                        </text>
+                    </g>
+
+                    <!-- 귀여운 캐릭터 (등산객) -->
+                    <g transform="translate(${hikerX}, ${hikerY})">
+                        
+                        <!-- 등산객 이미지 (크기 수정됨) -->
+                        <image href="./wizard.png" x="-225" y="-175" width="500" height="500" filter="url(#shadow)" />
+                       
+                        <!-- Day 말풍선 -->
+                        <g transform="translate(0, -90)">
+
+                        <!-- 흰 테두리용 바탕 (뒤 레이어) -->
+                         <rect x="-84" y="-46"
+                                width="268" height="88"
+                                 rx="30"
+                                 fill="#FFFFFF"
+                                 filter="url(#shadow)" />
+
+                        <!-- 파란 본체 -->
+                        <rect x="-78" y="-40"
+                              width="256" height="76"
+                              rx="26"
+                              fill="#457AD5" />
+
+                        <!-- 텍스트 -->
+                        <text x="50" y="20"
+                              text-anchor="middle"
+                              font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', system-ui"
+                              font-size="46"
+                              font-weight="900"
+                              fill="#FFFFFF">
+                              Day ${passedDays+1}
+                        </text>
+
+                    </g>
+                    </g>
+                </svg>
+            `;
+
+            // SVG 삽입
+            document.getElementById('canvas-container').innerHTML = svgContent;
+
+            // [좌표 탐지기 기능 - 수정됨]
+            // alert() 대신 화면 상단에 좌표 박스를 띄웁니다.
+            const coordBox = document.createElement('div');
+            coordBox.style.position = 'fixed';
+            coordBox.style.top = '20px';
+            coordBox.style.left = '50%';
+            coordBox.style.transform = 'translateX(-50%)';
+            coordBox.style.background = 'rgba(0, 0, 0, 0.8)';
+            coordBox.style.color = '#fff';
+            coordBox.style.padding = '15px 25px';
+            coordBox.style.borderRadius = '15px';
+            coordBox.style.zIndex = '9999';
+            coordBox.style.fontSize = '25px';
+            coordBox.style.pointerEvents = 'none'; // 클릭 방해하지 않도록
+            coordBox.style.transition = 'opacity 0.3s';
+            coordBox.style.opacity = '0'; // 처음엔 숨김
+            document.body.appendChild(coordBox);
+
+            // 안내 문구 잠시 보여주기
+            setTimeout(() => { coordBox.style.opacity = '1'; }, 500);
+
+            const svgEl = document.getElementById('main-svg');
+            svgEl.addEventListener('click', function(event) {
+                // SVG 좌표계로 변환하는 공식
+                const pt = svgEl.createSVGPoint();
+                pt.x = event.clientX;
+                pt.y = event.clientY;
+                const svgP = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+                
+                const clickX = Math.round(svgP.x);
+                const clickY = Math.round(svgP.y);
+
+                // 박스 내용 업데이트
+                coordBox.style.opacity = '1';
+                coordBox.innerHTML = `📍 좌표 발견! <span style="color:#FFD700; font-weight:bold;">X: ${clickX}, Y: ${clickY}</span>`;
+            });
+
+        })();
+    </script>
 </body>
 </html>
