@@ -42,14 +42,31 @@
             // 1. 시간 설정
             const now = new Date();
             
-            // 2026년 설정
-            const startYear = new Date("2026-01-01T00:00:00").getTime();
-            const endYear = new Date("2026-12-31T23:59:59").getTime();
-            const current = now.getTime();
+            const targetYear = 2026;
+            const totalDays = 365;
+            const millisecondsPerDay = 24 * 60 * 60 * 1000;
 
-            // 2. 진행률 계산
-            let progress = (current - startYear) / (endYear - startYear);
-            
+            // 2026년 설정
+            const startOfYear = new Date(targetYear, 0, 1);
+            const endOfYear = new Date(targetYear, 11, 31, 23, 59, 59, 999);
+            const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+            // 2. 날짜 계산
+            let dayOfYear;
+            if (now < startOfYear) {
+                dayOfYear = 1;
+            } else if (now > endOfYear) {
+                dayOfYear = totalDays;
+            } else {
+                const daysSinceStart = Math.floor((startOfToday - startOfYear) / millisecondsPerDay);
+                dayOfYear = daysSinceStart + 1;
+            }
+
+            // 3. 진행률 계산
+            const dayIndex = dayOfYear - 1;
+            let progress = dayIndex / (totalDays - 1);
+
+   
             // 테스트용 (주석을 풀면 위치 이동 테스트 가능)
             // progress = 0.5;
 
@@ -58,10 +75,9 @@
             if (progress > 1) progress = 1;
 
             // 텍스트 데이터 계산
-            const totalDays = 365;
-            const passedDays = Math.floor(progress * totalDays);
-            const daysLeft = totalDays - passedDays;
-            const percentStr = (progress * 100).toFixed(1);
+            const passedDays = dayIndex;
+            const daysLeft = totalDays - dayOfYear;
+            const percentStr = ((dayOfYear / totalDays) * 100).toFixed(1);
 
             // 3. 좌표 계산
             // [중요] 화면을 클릭해서 나온 좌표를 여기에 적어주세요!
@@ -167,26 +183,26 @@
                         <g transform="translate(0, -90)">
 
                         <!-- 흰 테두리용 바탕 (뒤 레이어) -->
-                         <rect x="-84" y="-46"
+                         <rect x="14" y="-46"
                                 width="268" height="88"
                                  rx="30"
                                  fill="#FFFFFF"
                                  filter="url(#shadow)" />
 
                         <!-- 파란 본체 -->
-                        <rect x="-78" y="-40"
+                        <rect x="28" y="-40"
                               width="256" height="76"
                               rx="26"
                               fill="#457AD5" />
 
                         <!-- 텍스트 -->
-                        <text x="50" y="20"
+                        <text x="140" y="20"
                               text-anchor="middle"
                               font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', system-ui"
                               font-size="46"
                               font-weight="900"
                               fill="#FFFFFF">
-                              Day ${passedDays+1}
+                              Day ${dayOfYear}
                         </text>
 
                     </g>
@@ -199,21 +215,21 @@
 
             // [좌표 탐지기 기능 - 수정됨]
             // alert() 대신 화면 상단에 좌표 박스를 띄웁니다.
-            const coordBox = document.createElement('div');
-            coordBox.style.position = 'fixed';
-            coordBox.style.top = '20px';
-            coordBox.style.left = '50%';
-            coordBox.style.transform = 'translateX(-50%)';
-            coordBox.style.background = 'rgba(0, 0, 0, 0.8)';
-            coordBox.style.color = '#fff';
-            coordBox.style.padding = '15px 25px';
-            coordBox.style.borderRadius = '15px';
-            coordBox.style.zIndex = '9999';
-            coordBox.style.fontSize = '25px';
-            coordBox.style.pointerEvents = 'none'; // 클릭 방해하지 않도록
-            coordBox.style.transition = 'opacity 0.3s';
-            coordBox.style.opacity = '0'; // 처음엔 숨김
-            document.body.appendChild(coordBox);
+           // const coordBox = document.createElement('div');
+            //coordBox.style.position = 'fixed';
+            //coordBox.style.top = '20px';
+            //coordBox.style.left = '50%';
+            //coordBox.style.transform = 'translateX(-50%)';
+           // coordBox.style.background = 'rgba(0, 0, 0, 0.8)';
+           // coordBox.style.color = '#fff';
+           // coordBox.style.padding = '15px 25px';
+           // coordBox.style.borderRadius = '15px';
+            //coordBox.style.zIndex = '9999';
+           // coordBox.style.fontSize = '25px';
+         //   coordBox.style.pointerEvents = 'none'; // 클릭 방해하지 않도록
+          //  coordBox.style.transition = 'opacity 0.3s';
+          //  coordBox.style.opacity = '0'; // 처음엔 숨김
+          //  document.body.appendChild(coordBox);
 
             // 안내 문구 잠시 보여주기
             setTimeout(() => { coordBox.style.opacity = '1'; }, 500);
@@ -230,8 +246,8 @@
                 const clickY = Math.round(svgP.y);
 
                 // 박스 내용 업데이트
-                coordBox.style.opacity = '1';
-                coordBox.innerHTML = `📍 좌표 발견! <span style="color:#FFD700; font-weight:bold;">X: ${clickX}, Y: ${clickY}</span>`;
+               // coordBox.style.opacity = '1';
+               // coordBox.innerHTML = `📍 좌표 발견! <span style="color:#FFD700; font-weight:bold;">X: ${clickX}, Y: ${clickY}</span>`;
             });
 
         })();
