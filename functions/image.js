@@ -20,7 +20,7 @@ function getSeoulDateParts() {
   };
 }
 
-function buildSvg({ origin, width, height }) {
+function buildSvg({ backgroundUrl, wizardUrl, width, height, fitMode }) {
   const { year, month, day } = getSeoulDateParts();
   const startOfYear = new Date(Date.UTC(TARGET_YEAR, 0, 1));
   const endOfYear = new Date(Date.UTC(TARGET_YEAR, 11, 31, 23, 59, 59, 999));
@@ -48,8 +48,7 @@ function buildSvg({ origin, width, height }) {
   const hikerX = startX + (peakX - startX) * progress;
   const hikerY = startY + (peakY - startY) * progress;
 
-  const backgroundUrl = `${origin}/background_mountain.png`;
-  const wizardUrl = `${origin}/wizard.png`;
+  const preserveAspectRatio = fitMode === "cover" ? "xMidYMid slice" : "xMidYMid meet";
 
   return `
     <svg width="${width}" height="${height}" viewBox="0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}" xmlns="http://www.w3.org/2000/svg">
@@ -61,8 +60,8 @@ function buildSvg({ origin, width, height }) {
           <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.8"/>
         </filter>
       </defs>
-      <rect width="100%" height="100%" fill="#121212" />
-      <image href="${backgroundUrl}" x="0" y="0" width="${VIEWBOX_WIDTH}" height="${VIEWBOX_HEIGHT}" preserveAspectRatio="xMidYMid slice" />
+      <rect width="100%" height="100%" fill="#ffffff" />
+      <image href="${backgroundUrl}" x="0" y="0" width="${VIEWBOX_WIDTH}" height="${VIEWBOX_HEIGHT}" preserveAspectRatio="${preserveAspectRatio}" />
       <text x="589" y="350" text-anchor="middle"
             font-family="-apple-system, sans-serif"
             fill="#405069"
@@ -121,13 +120,28 @@ function buildSvg({ origin, width, height }) {
 
 export async function onRequest({ request }) {
   const url = new URL(request.url);
+  return buildSvgResponse(url);
+}
+
+export async function buildSvgResponse(url) {
   const width = Number(url.searchParams.get("width")) || VIEWBOX_WIDTH;
   const height = Number(url.searchParams.get("height")) || VIEWBOX_HEIGHT;
+  const fit = url.searchParams.get("fit");
+  const fitMode = fit === "cover" ? "cover" : "contain";
+
+  const backgroundAssetUrl = `${url.origin}/background_mountain.png`;
+  const wizardAssetUrl = `${url.origin}/wizard.png`;
+  const [backgroundUrl, wizardUrl] = await Promise.all([
+    fetchDataUri(backgroundAssetUrl),
+    fetchDataUri(wizardAssetUrl),
+  ]);
 
   const svg = buildSvg({
-    origin: url.origin,
+    backgroundUrl: backgroundUrl ?? backgroundAssetUrl,
+    wizardUrl: wizardUrl ?? wizardAssetUrl,
     width,
     height,
+    fitMode,
   });
 
   return new Response(svg, {
@@ -136,4 +150,28 @@ export async function onRequest({ request }) {
       "cache-control": "no-store",
     },
   });
+}
+
+async function fetchDataUri(assetUrl) {
+  try {
+    const response = await fetch(assetUrl);
+    if (!response.ok) {
+      return null;
+    }
+    const contentType = response.headers.get("content-type") || "application/octet-stream";
+    const buffer = await response.arrayBuffer();
+    const base64 = arrayBufferToBase64(buffer);
+    return `data:${contentType};base64,${base64}`;
+  } catch (error) {
+    return null;
+  }
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
 }
